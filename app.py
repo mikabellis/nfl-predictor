@@ -1,0 +1,329 @@
+import html
+import pandas as pd
+import streamlit as st
+from upcoming import show_upcoming_games, load_schedule, get_upcoming_games
+from comparison_dashboard import show_model_comparison
+from reliability_dashboard import show_reliability_dashboard
+from standings import show_standings, calculate_standings
+from data import current_team_stats
+from model import train_model, predict_game, explain_prediction, get_feature_importance
+
+st.set_page_config(page_title="Fourth Down | NFL Analytics", page_icon="🏈", layout="wide", initial_sidebar_state="expanded")
+
+TEAM_CODES = {
+    "Arizona Cardinals": "ARI", "Atlanta Falcons": "ATL", "Baltimore Ravens": "BAL",
+    "Buffalo Bills": "BUF", "Carolina Panthers": "CAR", "Chicago Bears": "CHI",
+    "Cincinnati Bengals": "CIN", "Cleveland Browns": "CLE", "Dallas Cowboys": "DAL",
+    "Denver Broncos": "DEN", "Detroit Lions": "DET", "Green Bay Packers": "GB",
+    "Houston Texans": "HOU", "Indianapolis Colts": "IND", "Jacksonville Jaguars": "JAX",
+    "Kansas City Chiefs": "KC", "Las Vegas Raiders": "LV", "Los Angeles Chargers": "LAC",
+    "Los Angeles Rams": "LA", "Miami Dolphins": "MIA", "Minnesota Vikings": "MIN",
+    "New England Patriots": "NE", "New Orleans Saints": "NO", "New York Giants": "NYG",
+    "New York Jets": "NYJ", "Philadelphia Eagles": "PHI", "Pittsburgh Steelers": "PIT",
+    "San Francisco 49ers": "SF", "Seattle Seahawks": "SEA", "Tampa Bay Buccaneers": "TB",
+    "Tennessee Titans": "TEN", "Washington Commanders": "WAS"
+}
+CODE_NAMES = {code: name for name, code in TEAM_CODES.items()}
+LABELS = {
+    "home_win_pct": "Home win percentage", "away_win_pct": "Away win percentage",
+    "home_avg_scored": "Home points scored", "away_avg_scored": "Away points scored",
+    "home_avg_allowed": "Home points allowed", "away_avg_allowed": "Away points allowed"
+}
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+html, body, [data-testid="stAppViewContainer"] {font-family: 'DM Sans', sans-serif;}
+[data-testid="stAppViewContainer"] {background: #0b121d; color: #edf3f8;}
+[data-testid="stSidebar"] {background: #111c2b; border-right: 1px solid #253548;}
+/* Do not override Streamlit Material icon fonts in the sidebar. */
+[data-testid="stSidebar"] .material-icons,
+[data-testid="stSidebar"] .material-symbols-rounded,
+[data-testid="stSidebar"] .material-symbols-outlined,
+[data-testid="stSidebar"] [data-testid="stIconMaterial"] {
+    font-family: 'Material Symbols Rounded' !important;
+    font-weight: normal !important;
+    font-style: normal !important;
+    font-feature-settings: 'liga';
+}
+.block-container {max-width: 1240px; padding-top: 2.1rem; padding-bottom: 3rem;}
+h1, h2, h3 {letter-spacing: -.035em !important;}
+h1 {font-size: 2.15rem !important; font-weight: 800 !important;}
+h2 {font-size: 1.48rem !important; font-weight: 750 !important;}
+h3 {font-size: 1.1rem !important; font-weight: 700 !important;}
+[data-testid="stMetric"] {background: #152233; border: 1px solid #29394b; border-radius: 10px; padding: 15px 18px;}
+[data-testid="stMetricValue"] {color: #f4f8fb !important; font-weight: 800 !important; font-size: 1.6rem !important;}
+[data-testid="stMetricLabel"] {color: #9aafc0 !important; font-size: .82rem !important;}
+[data-testid="stMetricDelta"] {color: #6dd9c3 !important;}
+[data-testid="stVerticalBlockBorderWrapper"] > div {border-color: #29394b !important; border-radius: 12px !important;}
+[data-testid="stDataFrame"] {border: 1px solid #29394b; border-radius: 10px; overflow: hidden;}
+[data-testid="stRadio"] label {font-weight: 600;}
+.stButton > button[kind="primary"] {background: #4dc6b4; color: #071b20; border: 0; font-weight: 800;}
+.stButton > button {border-radius: 8px;}
+hr {border-color: #253548 !important;}
+.brand {display:flex; align-items:center; gap:12px; margin-bottom: 24px;}
+.brand-icon {background:#1d4c50; color:#7be4d1; padding:10px 12px; border-radius:9px; font-size:21px; font-weight:800;}
+.brand-name {color:#f5f9fb; font-size:1.12rem; font-weight:800; letter-spacing:-.04em;}
+.brand-sub {color:#91a9b9; font-size:.66rem; font-weight:700; letter-spacing:.16em;}
+.eyebrow {color:#69d3c0; text-transform:uppercase; font-size:.69rem; font-weight:800; letter-spacing:.17em; margin: 0 0 10px;}
+.page-lede {color:#9eb1c2; font-size:.98rem; margin-top:-8px; margin-bottom:24px;}
+.panel {background:#152233; border:1px solid #29394b; border-radius:12px; padding:22px; margin: 10px 0 20px;}
+.panel-label {color:#9aafc0; font-size:.7rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase;}
+.panel-title {color:#f5f8fb; font-size:1.15rem; font-weight:750; margin-top:7px;}
+.panel-copy {color:#9eb1c2; font-size:.86rem; margin-top:8px;}
+.matchup {display:flex; justify-content:space-between; align-items:center; gap:16px; margin:16px 0;}
+.team {flex:1; text-align:center;}
+.team-code {color:#f6f9fc; font-size:2.2rem; font-weight:800; letter-spacing:-.05em;}
+.team-name {color:#9aafc0; font-size:.83rem;}
+.team-pct {color:#69d3c0; font-size:1.6rem; font-weight:800; margin-top:8px;}
+.vs {color:#758b9d; font-size:.78rem; font-weight:800; letter-spacing:.13em;}
+.prob-bar {height:9px; background:#43576b; display:flex; border-radius:10px; overflow:hidden; margin-top:14px;}
+.prob-home {background:#5bcbb9;}
+.tag {display:inline-block; color:#a4ebdd; background:#183d42; border:1px solid #2b6668; border-radius:6px; padding:5px 9px; font-size:.74rem; font-weight:700;}
+.muted {color:#94aabb; font-size:.79rem;}
+.section-head {color:#f5f8fb; font-size:1.2rem; font-weight:800; margin:20px 0 10px;}
+[data-testid="stAlert"] {border-radius:10px;}
+
+/* Main page text */
+.stApp {
+    color: #F1F5F9 !important;
+}
+
+/* Sidebar background */
+[data-testid="stSidebar"] {
+    background-color: #1D2330 !important;
+}
+
+/* Sidebar navigation labels */
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] div[data-testid="stMarkdownContainer"] {
+    color: #E2E8F0 !important;
+}
+
+/* Sidebar radio buttons */
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    color: #F8FAFC !important;
+}
+
+/* Main headings and paragraphs */
+[data-testid="stMain"] h1,
+[data-testid="stMain"] h2,
+[data-testid="stMain"] h3,
+[data-testid="stMain"] p {
+    color: #F1F5F9;
+}
+
+/* Captions */
+[data-testid="stCaptionContainer"] p {
+    color: #A8B7C9 !important;
+}
+
+/* Input labels */
+[data-testid="stWidgetLabel"] p {
+    color: #E2E8F0 !important;
+}
+
+/* Select boxes */
+[data-baseweb="select"] > div {
+    background-color: #202B3B !important;
+    color: #F8FAFC !important;
+}
+
+/* Radio button labels */
+[data-testid="stRadio"] label p {
+    color: #E2E8F0 !important;
+}
+
+/* Keep table text readable */
+[data-testid="stDataFrame"] {
+    color: #111827;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+def safe(value):
+    return html.escape(str(value))
+
+
+def header(title, description, kicker="NFL ANALYTICS"):
+    st.markdown(f'<div class="eyebrow">{safe(kicker)}</div>', unsafe_allow_html=True)
+    st.title(title)
+    st.markdown(f'<div class="page-lede">{safe(description)}</div>', unsafe_allow_html=True)
+
+
+def matchup_card(home_code, away_code, home_probability, winner_name=None, subtitle=None):
+    home_probability = max(0.0, min(1.0, float(home_probability)))
+    away_probability = 1 - home_probability
+    home_name = CODE_NAMES.get(home_code, home_code)
+    away_name = CODE_NAMES.get(away_code, away_code)
+    winner_name = winner_name or (home_name if home_probability >= .5 else away_name)
+    meta = f'<div class="panel-label">{safe(subtitle)}</div>' if subtitle else '<div class="panel-label">MATCHUP PROJECTION</div>'
+    st.markdown(f'''<div class="panel">
+      {meta}
+      <div class="matchup">
+        <div class="team"><div class="team-code">{safe(away_code)}</div><div class="team-name">{safe(away_name)} · Away</div><div class="team-pct">{away_probability:.1%}</div></div>
+        <div class="vs">VS</div>
+        <div class="team"><div class="team-code">{safe(home_code)}</div><div class="team-name">{safe(home_name)} · Home</div><div class="team-pct">{home_probability:.1%}</div></div>
+      </div>
+      <div class="prob-bar"><div class="prob-home" style="width:{home_probability * 100:.2f}%"></div></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:16px;align-items:center;">
+        <span class="muted">Estimated win probabilities</span><span class="tag">Favored: {safe(winner_name)}</span>
+      </div></div>''', unsafe_allow_html=True)
+
+
+@st.cache_resource
+def load_model():
+    return train_model()
+
+
+try:
+    model, games, accuracy, y_test, predictions = load_model()
+    team_stats = current_team_stats(games)
+except (FileNotFoundError, ValueError, KeyError) as error:
+    st.error(f"Unable to load the NFL data or model: {error}")
+    st.stop()
+
+available = [name for name, code in TEAM_CODES.items() if code in team_stats]
+latest_season = int(games["season"].max())
+completed_games = games.copy()
+completed_games["gameday"] = pd.to_datetime(completed_games["gameday"], errors="coerce")
+
+
+def recent_results(team_code, count=5):
+    season_games = completed_games[completed_games["season"] == latest_season]
+    team_games = season_games[(season_games["home_team"] == team_code) | (season_games["away_team"] == team_code)]
+    team_games = team_games.sort_values("gameday", ascending=False).head(count)
+    rows = []
+    for _, game in team_games.iterrows():
+        is_home = game["home_team"] == team_code
+        opponent = game["away_team"] if is_home else game["home_team"]
+        scored = int(game["home_score"] if is_home else game["away_score"])
+        allowed = int(game["away_score"] if is_home else game["home_score"])
+        result = "W" if scored > allowed else "L" if scored < allowed else "T"
+        date = game["gameday"].strftime("%b %d") if pd.notna(game["gameday"]) else "—"
+        rows.append({"Date": date, "Opponent": f"{'vs' if is_home else '@'} {opponent}", "Result": result, "Score": f"{scored}–{allowed}"})
+    return pd.DataFrame(rows, columns=["Date", "Opponent", "Result", "Score"])
+
+
+with st.sidebar:
+    st.markdown('<div class="brand"><div class="brand-icon">4D</div><div><div class="brand-name">Fourth Down</div><div class="brand-sub">NFL ANALYTICS</div></div></div>', unsafe_allow_html=True)
+    page = st.radio("Navigation", ["Overview", "Game Predictor", "Upcoming Games", "Team Standings", "Model Insights"], label_visibility="collapsed")
+    st.divider()
+    st.caption(f"DATA SEASON  ·  {latest_season}")
+    st.caption("Historical model evaluation: 2025")
+    st.caption("Predictions are estimates, not guarantees.")
+
+
+if page == "Overview":
+    header("NFL, through the numbers.", "Explore upcoming matchups, team records, and data-driven game predictions.", "WELCOME TO FOURTH DOWN")
+    a, b, c = st.columns(3)
+    a.metric("2025 model accuracy", f"{accuracy:.1%}")
+    b.metric("Historical games", f"{len(games):,}")
+    c.metric("Latest data season", latest_season)
+    st.markdown('<div class="section-head">Around the league</div>', unsafe_allow_html=True)
+    try:
+        standings = calculate_standings(games, latest_season)
+        leaders = standings.sort_values(["PCT", "DIFF"], ascending=False).head(5)
+        leaders = leaders[["Team", "W", "L", "T", "PCT", "DIFF"]].rename(columns={"PCT": "Win %", "DIFF": "+/−"})
+        st.dataframe(leaders, hide_index=True, use_container_width=True, column_config={"Win %": st.column_config.NumberColumn(format="%.3f")})
+    except ValueError as error:
+        st.info(f"Standings unavailable: {error}")
+    st.markdown('<div class="section-head">Next on the schedule</div>', unsafe_allow_html=True)
+    try:
+        upcoming = get_upcoming_games(load_schedule())
+        if upcoming.empty:
+            st.info("No future regular-season games were found in the available schedule.")
+        else:
+            for _, game in upcoming.head(3).iterrows():
+                kickoff = game["kickoff"].strftime("%a, %b %d · %I:%M %p ET")
+                home, away = game["home_team"], game["away_team"]
+                st.markdown(f'<div class="panel"><div class="panel-label">{safe(kickoff)}</div><div class="panel-title">{safe(CODE_NAMES.get(away, away))} <span style="color:#7992a6">at</span> {safe(CODE_NAMES.get(home, home))}</div></div>', unsafe_allow_html=True)
+    except (ValueError, KeyError, OSError) as error:
+        st.info(f"Schedule preview unavailable: {error}")
+    st.caption("The overview uses your local completed-games data and the available nflverse schedule.")
+
+elif page == "Game Predictor":
+    header("Matchup predictor", "Choose two teams to compare their form and generate a win probability.", "PREDICTIONS")
+    if len(available) < 2:
+        st.warning("Not enough teams are present in the latest season of games.csv.")
+        st.stop()
+    left, right = st.columns(2)
+    with left:
+        away_name = st.selectbox("Away team", available, index=1)
+    with right:
+        home_name = st.selectbox("Home team", available, index=0)
+    if home_name == away_name:
+        st.warning("Choose two different teams.")
+    else:
+        home, away = TEAM_CODES[home_name], TEAM_CODES[away_name]
+        winner, home_probability = predict_game(model, team_stats, home, away)
+        matchup_card(home, away, home_probability)
+        st.markdown('<div class="section-head">Head-to-head statistics</div>', unsafe_allow_html=True)
+        h, a = team_stats[home], team_stats[away]
+        comparison = pd.DataFrame({
+            "Statistic": ["Win percentage", "Points scored / game", "Points allowed / game"],
+            away_name: [f"{a[0]:.1%}", f"{a[1]:.1f}", f"{a[2]:.1f}"],
+            home_name: [f"{h[0]:.1%}", f"{h[1]:.1f}", f"{h[2]:.1f}"]
+        })
+        st.dataframe(comparison, hide_index=True, use_container_width=True)
+        st.markdown('<div class="section-head">Recent form</div>', unsafe_allow_html=True)
+        lcol, rcol = st.columns(2)
+        with lcol:
+            st.markdown(f"**{away_name} · Last five games**")
+            st.dataframe(recent_results(away), hide_index=True, use_container_width=True)
+        with rcol:
+            st.markdown(f"**{home_name} · Last five games**")
+            st.dataframe(recent_results(home), hide_index=True, use_container_width=True)
+        with st.expander("What influenced this prediction?"):
+            explanation = explain_prediction(model, team_stats, home, away).copy()
+            explanation["Statistic"] = explanation["Statistic"].replace(LABELS)
+            st.bar_chart(explanation.set_index("Statistic")["Contribution"], horizontal=True)
+            st.caption("Positive values favor the home team. Negative values favor the away team. These are changes in predicted probability when one input is replaced with a neutral value, not causal effects.")
+            for _, factor in explanation.head(3).iterrows():
+                direction = home_name if factor["Contribution"] > 0 else away_name if factor["Contribution"] < 0 else "neither team"
+                st.write(f"**{factor['Statistic']}** favors **{direction}** ({factor['Contribution']:+.3f})")
+
+elif page == "Upcoming Games":
+    header("Upcoming games", "Browse scheduled matchups and projected win probabilities.", "SCHEDULE")
+    show_upcoming_games(model, games, TEAM_CODES)
+
+elif page == "Team Standings":
+    header("League standings", "Wins, losses and division rankings across the NFL.", "STANDINGS")
+    show_standings(games)
+
+elif page == "Model Insights":
+    header("Model insights", "How the predictions are evaluated, compared and explained.", "MODEL PERFORMANCE")
+    a, b = st.columns(2)
+    a.metric("2025 backtest accuracy", f"{accuracy:.1%}")
+    b.metric("2025 games evaluated", len(y_test))
+    st.caption("Model candidates are selected using historical validation data. The 2025 season is a historical benchmark, not a guarantee of future performance.")
+    with st.expander("Feature importance", expanded=True):
+        importance = get_feature_importance(model).copy()
+        importance["Statistic"] = importance["Statistic"].replace(LABELS)
+        st.bar_chart(importance.set_index("Statistic")["Importance"], horizontal=True)
+        st.caption("Permutation importance shows the change in Brier score when a feature is shuffled on 2024 data. This is descriptive, not causal.")
+    st.markdown('<div class="section-head">Model comparison</div>', unsafe_allow_html=True)
+    show_model_comparison()
+    st.markdown('<div class="section-head">Reliability and validation</div>', unsafe_allow_html=True)
+    show_reliability_dashboard()
+    with st.expander("2025 confusion matrix"):
+        actual = pd.Series(y_test).reset_index(drop=True)
+        predicted = pd.Series(predictions).reset_index(drop=True)
+        confusion = pd.crosstab(actual, predicted, rownames=["Actual"], colnames=["Predicted"])
+        confusion = confusion.reindex(index=[0, 1], columns=[0, 1], fill_value=0)
+        confusion.index = ["Away win", "Home win"]
+        confusion.columns = ["Predicted away win", "Predicted home win"]
+        st.dataframe(confusion, use_container_width=True)
+        st.caption("Ties are excluded from the binary classification evaluation.")
+    with st.expander("How the model works"):
+        st.write("1. Load historical NFL results and construct pregame features from previous games.")
+        st.write("2. Select a model using historical validation results.")
+        st.write("3. Evaluate predictions on past seasons, including 2025.")
+        st.write("4. Generate matchup probabilities and show approximate feature contributions.")
+
+st.divider()
+st.caption("Source: nflverse game and schedule data. Refresh your local games.csv to update completed-game records. Unofficial predictions; not affiliated with the NFL.")
