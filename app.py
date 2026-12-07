@@ -515,14 +515,14 @@ with st.sidebar:
     page = st.radio("Navigation", PAGES, key="sidebar_page")
     st.divider()
     st.caption(f"DATA SEASON  ·  {latest_season}")
-    st.caption("Historical model evaluation: 2025")
+    st.caption("Current model evaluation: 2026")
     st.caption("Predictions are estimates, not guarantees.")
 
 
 if page == "Overview":
     header("NFL, through the numbers.", "Explore upcoming matchups, team records, and data-driven game predictions.", "WELCOME TO FOURTH DOWN")
     a, b, c = st.columns(3)
-    a.metric("2025 model accuracy", f"{accuracy:.1%}")
+    a.metric("2026 model accuracy", f"{accuracy:.1%}")
     b.metric("Historical games", f"{len(games):,}")
     c.metric("Latest data season", latest_season)
     st.markdown('<div class="section-head">Around the league</div>', unsafe_allow_html=True)
@@ -598,19 +598,19 @@ elif page == "Team Standings":
 elif page == "Model Insights":
     header("Model insights", "How the predictions are evaluated, compared and explained.", "MODEL PERFORMANCE")
     a, b = st.columns(2)
-    a.metric("2025 backtest accuracy", f"{accuracy:.1%}")
-    b.metric("2025 games evaluated", len(y_test))
-    st.caption("Model candidates are selected using historical validation data. The 2025 season is a historical benchmark, not a guarantee of future performance.")
+    a.metric("2026 backtest accuracy", f"{accuracy:.1%}")
+    b.metric("2026 games evaluated", len(y_test))
+    st.caption("The selected model is trained on games through 2025 and evaluated on completed 2026 games. The separate model comparison retains its 2025 historical benchmark. Results are not guarantees of future performance.")
     with st.expander("Feature importance", expanded=True):
         importance = get_feature_importance(model).copy()
         importance["Statistic"] = importance["Statistic"].replace(LABELS)
         st.bar_chart(importance.set_index("Statistic")["Importance"], horizontal=True)
-        st.caption("Permutation importance shows the change in Brier score when a feature is shuffled on 2024 data. This is descriptive, not causal.")
+        st.caption("Permutation importance shows the change in Brier score when a feature is shuffled on completed 2026 games. This is descriptive, not causal.")
     st.markdown('<div class="section-head">Model comparison</div>', unsafe_allow_html=True)
     show_model_comparison()
     st.markdown('<div class="section-head">Reliability and validation</div>', unsafe_allow_html=True)
     show_reliability_dashboard()
-    with st.expander("2025 confusion matrix"):
+    with st.expander("2026 confusion matrix"):
         actual = pd.Series(y_test).reset_index(drop=True)
         predicted = pd.Series(predictions).reset_index(drop=True)
         confusion = pd.crosstab(actual, predicted, rownames=["Actual"], colnames=["Predicted"])
@@ -622,7 +622,7 @@ elif page == "Model Insights":
     with st.expander("How the model works"):
         st.write("1. Load historical NFL results and construct pregame features from previous games.")
         st.write("2. Select a model using historical validation results.")
-        st.write("3. Evaluate predictions on past seasons, including 2025.")
+        st.write("3. Train the selected model through 2025 and evaluate it on completed 2026 games.")
         st.write("4. Generate matchup probabilities and show approximate feature contributions.")
 
 st.divider()

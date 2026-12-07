@@ -13,7 +13,11 @@ def train_model():
 
     model, _ = fit_selected_model(table)
 
-    test = table[table["season"] == 2025]
+    test = table[table["season"] == 2026]
+
+    if test.empty:
+        raise ValueError("No completed 2026 games available.")
+
     predictions = model.predict(test[FEATURES])
 
     return (
@@ -111,10 +115,10 @@ def explain_prediction(model, team_stats, home, away, home_rest=7, away_rest=7):
 def get_feature_importance(model):
     table = prepare_data(load_data())
 
-    validation = table[table["season"] == 2024]
+    validation = table[table["season"] == 2026]
 
     if validation.empty:
-        raise ValueError("Need 2024 games for feature importance.")
+        raise ValueError("Need completed 2026 games for feature importance.")
 
     result = permutation_importance(
         model,
@@ -136,7 +140,7 @@ def get_feature_importance(model):
 if __name__ == "__main__":
     model, games, accuracy, actual, pred = train_model()
 
-    print(f"2025 accuracy: {accuracy:.1%}")
+    print(f"2026 accuracy: {accuracy:.1%}")
 
     print(
         classification_report(
@@ -147,12 +151,12 @@ if __name__ == "__main__":
     )
 
     test = prepare_data(games)
-    test = test[test["season"] == 2025]
+    test = test[test["season"] == 2026]
 
     probabilities = model.predict_proba(test[FEATURES])[:, 1]
 
     print(
-        "2025 Brier:",
+        "2026 Brier:",
         round(
             brier_score_loss(actual, probabilities),
             4
