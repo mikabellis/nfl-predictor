@@ -148,6 +148,20 @@ hr {border-color: #253548 !important;}
 [data-testid="stDataFrame"] {
     color: #111827;
 }
+/* Fix Model Insights light containers */
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] > div {
+    background-color: #152233 !important;
+    color: #F1F5F9 !important;
+}
+
+/* Keep text readable inside containers */
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] p,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] span,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] h1,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] h2,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] h3 {
+    color: #F1F5F9 !important;
+}
 
 </style>
 """, unsafe_allow_html=True)
