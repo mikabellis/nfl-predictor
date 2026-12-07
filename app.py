@@ -46,7 +46,15 @@ html, body, [data-testid="stAppViewContainer"] {font-family: 'DM Sans', sans-ser
     font-style: normal !important;
     font-feature-settings: 'liga';
 }
-.block-container {max-width: 1240px; padding-top: 2.1rem; padding-bottom: 3rem;}
+/* Leave room for the Streamlit top toolbar without doubling padding. */
+[data-testid="stMain"] [data-testid="stMainBlockContainer"],
+[data-testid="stMain"] .block-container {
+    max-width: 1240px;
+    padding-top: 9rem !important;
+    padding-bottom: 3rem !important;
+    margin-left: auto;
+    margin-right: auto;
+}
 h1, h2, h3 {letter-spacing: -.035em !important;}
 h1 {font-size: 2.15rem !important; font-weight: 800 !important;}
 h2 {font-size: 1.48rem !important; font-weight: 750 !important;}
@@ -65,7 +73,7 @@ hr {border-color: #253548 !important;}
 .brand-icon {background:#1d4c50; color:#7be4d1; padding:10px 12px; border-radius:9px; font-size:21px; font-weight:800;}
 .brand-name {color:#f5f9fb; font-size:1.12rem; font-weight:800; letter-spacing:-.04em;}
 .brand-sub {color:#91a9b9; font-size:.66rem; font-weight:700; letter-spacing:.16em;}
-.eyebrow {color:#69d3c0; text-transform:uppercase; font-size:.69rem; font-weight:800; letter-spacing:.17em; margin: 0 0 10px;}
+.eyebrow {position:relative; color:#69d3c0; text-transform:uppercase; font-size:.69rem; font-weight:800; letter-spacing:.17em; margin: 0 0 10px;}
 .page-lede {color:#9eb1c2; font-size:.98rem; margin-top:-8px; margin-bottom:24px;}
 .panel {background:#152233; border:1px solid #29394b; border-radius:12px; padding:22px; margin: 10px 0 20px;}
 .panel-label {color:#9aafc0; font-size:.7rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase;}
@@ -244,7 +252,6 @@ if page == "Overview":
                 st.markdown(f'<div class="panel"><div class="panel-label">{safe(kickoff)}</div><div class="panel-title">{safe(CODE_NAMES.get(away, away))} <span style="color:#7992a6">at</span> {safe(CODE_NAMES.get(home, home))}</div></div>', unsafe_allow_html=True)
     except (ValueError, KeyError, OSError) as error:
         st.info(f"Schedule preview unavailable: {error}")
-    st.caption("The overview uses your local completed-games data and the available nflverse schedule.")
 
 elif page == "Game Predictor":
     header("Matchup predictor", "Choose two teams to compare their form and generate a win probability.", "PREDICTIONS")
@@ -326,4 +333,4 @@ elif page == "Model Insights":
         st.write("4. Generate matchup probabilities and show approximate feature contributions.")
 
 st.divider()
-st.caption("Source: nflverse game and schedule data. Refresh your local games.csv to update completed-game records. Unofficial predictions; not affiliated with the NFL.")
+st.caption("Data provided by nflverse. Predictions are generated using historical NFL statistics and are not affiliated with the NFL.")
