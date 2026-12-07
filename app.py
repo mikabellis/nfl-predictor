@@ -31,12 +31,81 @@ LABELS = {
 }
 
 st.markdown("""
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-html, body, [data-testid="stAppViewContainer"] {font-family: 'DM Sans', sans-serif;}
-[data-testid="stAppViewContainer"] {background: #0b121d; color: #edf3f8;}
-[data-testid="stSidebar"] {background: #111c2b; border-right: 1px solid #253548;}
-/* Do not override Streamlit Material icon fonts in the sidebar. */
+
+html, body, [data-testid="stAppViewContainer"] {
+    font-family: 'DM Sans', sans-serif;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: #0b121d;
+    color: #edf3f8;
+}
+
+.stApp {
+    color: #F1F5F9 !important;
+}
+
+/* Main dashboard spacing */
+[data-testid="stMain"] [data-testid="stMainBlockContainer"],
+[data-testid="stMain"] .block-container {
+    max-width: 1240px;
+    padding-top: 9rem !important;
+    padding-bottom: 3rem !important;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Headings */
+h1, h2, h3 {
+    letter-spacing: -.035em !important;
+    color: #F1F5F9 !important;
+}
+
+h1 {
+    font-size: 2.15rem !important;
+    font-weight: 800 !important;
+}
+
+h2 {
+    font-size: 1.48rem !important;
+    font-weight: 750 !important;
+}
+
+h3 {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+}
+
+[data-testid="stMain"] p {
+    color: #E2E8F0;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: #1D2330 !important;
+    border-right: 1px solid #253548;
+}
+
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] div[data-testid="stMarkdownContainer"] {
+    color: #E2E8F0 !important;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label,
+[data-testid="stRadio"] label p {
+    color: #F8FAFC !important;
+}
+
+[data-testid="stRadio"] label {
+    font-weight: 600;
+}
+
+/* Preserve Streamlit icons */
 [data-testid="stSidebar"] .material-icons,
 [data-testid="stSidebar"] .material-symbols-rounded,
 [data-testid="stSidebar"] .material-symbols-outlined,
@@ -46,81 +115,223 @@ html, body, [data-testid="stAppViewContainer"] {font-family: 'DM Sans', sans-ser
     font-style: normal !important;
     font-feature-settings: 'liga';
 }
-/* Leave room for the Streamlit top toolbar without doubling padding. */
-[data-testid="stMain"] [data-testid="stMainBlockContainer"],
-[data-testid="stMain"] .block-container {
-    max-width: 1240px;
-    padding-top: 9rem !important;
-    padding-bottom: 3rem !important;
-    margin-left: auto;
-    margin-right: auto;
-}
-h1, h2, h3 {letter-spacing: -.035em !important;}
-h1 {font-size: 2.15rem !important; font-weight: 800 !important;}
-h2 {font-size: 1.48rem !important; font-weight: 750 !important;}
-h3 {font-size: 1.1rem !important; font-weight: 700 !important;}
-[data-testid="stMetric"] {background: #152233; border: 1px solid #29394b; border-radius: 10px; padding: 15px 18px;}
-[data-testid="stMetricValue"] {color: #f4f8fb !important; font-weight: 800 !important; font-size: 1.6rem !important;}
-[data-testid="stMetricLabel"] {color: #9aafc0 !important; font-size: .82rem !important;}
-[data-testid="stMetricDelta"] {color: #6dd9c3 !important;}
-[data-testid="stVerticalBlockBorderWrapper"] > div {border-color: #29394b !important; border-radius: 12px !important;}
-[data-testid="stDataFrame"] {border: 1px solid #29394b; border-radius: 10px; overflow: hidden;}
-[data-testid="stRadio"] label {font-weight: 600;}
-.stButton > button[kind="primary"] {background: #4dc6b4; color: #071b20; border: 0; font-weight: 800;}
-.stButton > button {border-radius: 8px;}
-hr {border-color: #253548 !important;}
-.brand {display:flex; align-items:center; gap:12px; margin-bottom: 24px;}
-.brand-icon {background:#1d4c50; color:#7be4d1; padding:10px 12px; border-radius:9px; font-size:21px; font-weight:800;}
-.brand-name {color:#f5f9fb; font-size:1.12rem; font-weight:800; letter-spacing:-.04em;}
-.brand-sub {color:#91a9b9; font-size:.66rem; font-weight:700; letter-spacing:.16em;}
-.eyebrow {position:relative; color:#69d3c0; text-transform:uppercase; font-size:.69rem; font-weight:800; letter-spacing:.17em; margin: 0 0 10px;}
-.page-lede {color:#9eb1c2; font-size:.98rem; margin-top:-8px; margin-bottom:24px;}
-.panel {background:#152233; border:1px solid #29394b; border-radius:12px; padding:22px; margin: 10px 0 20px;}
-.panel-label {color:#9aafc0; font-size:.7rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase;}
-.panel-title {color:#f5f8fb; font-size:1.15rem; font-weight:750; margin-top:7px;}
-.panel-copy {color:#9eb1c2; font-size:.86rem; margin-top:8px;}
-.matchup {display:flex; justify-content:space-between; align-items:center; gap:16px; margin:16px 0;}
-.team {flex:1; text-align:center;}
-.team-code {color:#f6f9fc; font-size:2.2rem; font-weight:800; letter-spacing:-.05em;}
-.team-name {color:#9aafc0; font-size:.83rem;}
-.team-pct {color:#69d3c0; font-size:1.6rem; font-weight:800; margin-top:8px;}
-.vs {color:#758b9d; font-size:.78rem; font-weight:800; letter-spacing:.13em;}
-.prob-bar {height:9px; background:#43576b; display:flex; border-radius:10px; overflow:hidden; margin-top:14px;}
-.prob-home {background:#5bcbb9;}
-.tag {display:inline-block; color:#a4ebdd; background:#183d42; border:1px solid #2b6668; border-radius:6px; padding:5px 9px; font-size:.74rem; font-weight:700;}
-.muted {color:#94aabb; font-size:.79rem;}
-.section-head {color:#f5f8fb; font-size:1.2rem; font-weight:800; margin:20px 0 10px;}
-[data-testid="stAlert"] {border-radius:10px;}
 
-/* Main page text */
-.stApp {
+/* Branding */
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.brand-icon {
+    background: #1d4c50;
+    color: #7be4d1;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.brand-name {
+    color: #f5f9fb;
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: -.04em;
+}
+
+.brand-sub {
+    color: #91a9b9;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .16em;
+}
+
+/* Page labels */
+.eyebrow {
+    position: relative;
+    color: #69d3c0;
+    text-transform: uppercase;
+    font-size: .69rem;
+    font-weight: 800;
+    letter-spacing: .17em;
+    margin: 0 0 10px;
+}
+
+.page-lede {
+    color: #9eb1c2;
+    font-size: .98rem;
+    margin-top: -8px;
+    margin-bottom: 24px;
+}
+
+.section-head {
+    color: #f5f8fb;
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin: 20px 0 10px;
+}
+
+/* Metrics */
+[data-testid="stMetric"] {
+    background: #152233;
+    border: 1px solid #29394b;
+    border-radius: 10px;
+    padding: 15px 18px;
+}
+
+[data-testid="stMetricValue"] {
+    color: #f4f8fb !important;
+    font-weight: 800 !important;
+    font-size: 1.6rem !important;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #9aafc0 !important;
+    font-size: .82rem !important;
+}
+
+[data-testid="stMetricDelta"] {
+    color: #6dd9c3 !important;
+}
+
+/* Dashboard panels */
+.panel {
+    background: #152233;
+    border: 1px solid #29394b;
+    border-radius: 12px;
+    padding: 22px;
+    margin: 10px 0 20px;
+}
+
+.panel-label {
+    color: #9aafc0;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+}
+
+.panel-title {
+    color: #f5f8fb;
+    font-size: 1.15rem;
+    font-weight: 750;
+    margin-top: 7px;
+}
+
+.panel-copy {
+    color: #9eb1c2;
+    font-size: .86rem;
+    margin-top: 8px;
+}
+
+/* Matchup predictor */
+.matchup {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin: 16px 0;
+}
+
+.team {
+    flex: 1;
+    text-align: center;
+}
+
+.team-code {
+    color: #f6f9fc;
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -.05em;
+}
+
+.team-name {
+    color: #9aafc0;
+    font-size: .83rem;
+}
+
+.team-pct {
+    color: #69d3c0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+.vs {
+    color: #758b9d;
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .13em;
+}
+
+.prob-bar {
+    height: 9px;
+    background: #43576b;
+    display: flex;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 14px;
+}
+
+.prob-home {
+    background: #5bcbb9;
+}
+
+.tag {
+    display: inline-block;
+    color: #a4ebdd;
+    background: #183d42;
+    border: 1px solid #2b6668;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: .74rem;
+    font-weight: 700;
+}
+
+.muted {
+    color: #94aabb;
+    font-size: .79rem;
+}
+
+/* Containers */
+[data-testid="stVerticalBlockBorderWrapper"] > div {
+    border-color: #29394b !important;
+    border-radius: 12px !important;
+}
+
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] > div {
+    background-color: #152233 !important;
     color: #F1F5F9 !important;
 }
 
-/* Sidebar background */
-[data-testid="stSidebar"] {
-    background-color: #1D2330 !important;
+/* Data tables */
+[data-testid="stDataFrame"] {
+    border: 1px solid #29394b;
+    border-radius: 10px;
+    overflow: hidden;
 }
 
-/* Sidebar navigation labels */
-[data-testid="stSidebar"] label,
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] span,
-[data-testid="stSidebar"] div[data-testid="stMarkdownContainer"] {
+/* Buttons */
+.stButton > button {
+    border-radius: 8px;
+}
+
+.stButton > button[kind="primary"] {
+    background: #4dc6b4;
+    color: #071b20;
+    border: 0;
+    font-weight: 800;
+}
+
+/* Inputs */
+[data-testid="stWidgetLabel"] p {
     color: #E2E8F0 !important;
 }
 
-/* Sidebar radio buttons */
-[data-testid="stSidebar"] [role="radiogroup"] label {
+[data-baseweb="select"] > div {
+    background-color: #202B3B !important;
     color: #F8FAFC !important;
-}
-
-/* Main headings and paragraphs */
-[data-testid="stMain"] h1,
-[data-testid="stMain"] h2,
-[data-testid="stMain"] h3,
-[data-testid="stMain"] p {
-    color: #F1F5F9;
 }
 
 /* Captions */
@@ -128,42 +339,60 @@ hr {border-color: #253548 !important;}
     color: #A8B7C9 !important;
 }
 
-/* Input labels */
-[data-testid="stWidgetLabel"] p {
-    color: #E2E8F0 !important;
+/* Model Insights alerts */
+[data-testid="stAlert"],
+[data-testid="stAlert"] > div,
+div[data-baseweb="notification"] {
+    background-color: #1D3040 !important;
+    color: #F1F5F9 !important;
+    border-radius: 10px !important;
 }
 
-/* Select boxes */
-[data-baseweb="select"] > div {
-    background-color: #202B3B !important;
-    color: #F8FAFC !important;
-}
-
-/* Radio button labels */
-[data-testid="stRadio"] label p {
-    color: #E2E8F0 !important;
-}
-
-/* Keep table text readable */
-[data-testid="stDataFrame"] {
-    color: #111827;
-}
-/* Fix Model Insights light containers */
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] > div {
-    background-color: #152233 !important;
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span,
+[data-testid="stAlert"] [data-testid="stMarkdownContainer"],
+div[data-baseweb="notification"] p,
+div[data-baseweb="notification"] span {
     color: #F1F5F9 !important;
 }
 
-/* Keep text readable inside containers */
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] p,
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] span,
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] h1,
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] h2,
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] h3 {
+/* AFC / NFC conference buttons */
+[data-testid="stSegmentedControl"] button,
+[data-testid="stSegmentedControl"] [role="radio"],
+[data-baseweb="button-group"] button {
+    background: #202B3B !important;
     color: #F1F5F9 !important;
+    border-color: #35465A !important;
 }
 
+[data-testid="stSegmentedControl"] button *,
+[data-testid="stSegmentedControl"] [role="radio"] *,
+[data-baseweb="button-group"] button * {
+    color: #F1F5F9 !important;
+    opacity: 1 !important;
+}
+
+/* Selected conference */
+[data-testid="stSegmentedControl"] button[aria-checked="true"],
+[data-testid="stSegmentedControl"] [role="radio"][aria-checked="true"],
+[data-testid="stSegmentedControl"] button[aria-pressed="true"],
+[data-baseweb="button-group"] button[aria-pressed="true"] {
+    background: #24544F !important;
+    color: #FFFFFF !important;
+}
+
+/* Hover effect */
+[data-testid="stSegmentedControl"] button:hover,
+[data-baseweb="button-group"] button:hover {
+    background: #30485A !important;
+}
+
+/* Dividers */
+hr {
+    border-color: #253548 !important;
+}
 </style>
+
 """, unsafe_allow_html=True)
 
 
