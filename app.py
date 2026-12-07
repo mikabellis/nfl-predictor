@@ -391,6 +391,61 @@ div[data-baseweb="notification"] span {
 hr {
     border-color: #253548 !important;
 }
+
+/* Consistent dark alerts, including Streamlit notification wrappers */
+[data-testid="stAlert"],
+[data-testid="stAlert"] > div,
+[data-testid="stAlert"] [data-baseweb="notification"],
+[data-testid="stAlert"] [data-baseweb="notification"] > div,
+[data-baseweb="notification"] {
+    background: #1D3040 !important;
+    color: #F1F5F9 !important;
+}
+[data-testid="stAlert"] *,
+[data-baseweb="notification"] [data-testid="stMarkdownContainer"] * {
+    color: #F1F5F9 !important;
+}
+/* Streamlit segmented controls can render as buttons or labels */
+[data-testid="stSegmentedControl"] button,
+[data-testid="stSegmentedControl"] label,
+[data-testid="stSegmentedControl"] [role="radio"],
+[data-testid="stSegmentedControl"] [role="radiogroup"] > div,
+[data-baseweb="button-group"] button {
+    background-color: #202B3B !important;
+    color: #F1F5F9 !important;
+    border-color: #35465A !important;
+}
+[data-testid="stSegmentedControl"] button *,
+[data-testid="stSegmentedControl"] label *,
+[data-testid="stSegmentedControl"] [role="radio"] *,
+[data-baseweb="button-group"] button * {
+    color: #F1F5F9 !important;
+    opacity: 1 !important;
+}
+[data-testid="stSegmentedControl"] [aria-checked="true"],
+[data-testid="stSegmentedControl"] [aria-pressed="true"],
+[data-testid="stSegmentedControl"] label:has(input:checked) {
+    background-color: #24544F !important;
+}
+/* Hide Streamlit's top toolbar */
+[data-testid="stToolbar"] {
+    display: none !important;
+}
+
+/* Hide Streamlit's main menu */
+#MainMenu {
+    visibility: hidden;
+}
+
+/* Hide Streamlit footer */
+footer {
+    visibility: hidden;
+}
+
+/* Hide Streamlit deployment controls */
+[data-testid="stAppDeployButton"] {
+    display: none !important;
+}
 </style>
 
 """, unsafe_allow_html=True)
