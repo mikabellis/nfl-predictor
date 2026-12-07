@@ -387,6 +387,18 @@ div[data-baseweb="notification"] span {
     background: #30485A !important;
 }
 
+/* Keep the sidebar toggle accessible */
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="stSidebarCollapseButton"] {
+    visibility: visible !important;
+}
+
+/* Navigation text remains visible in either Streamlit theme */
+[data-testid="stMain"] [data-testid="stRadio"] label p,
+[data-testid="stMain"] [data-testid="stRadio"] label span {
+    color: #F1F5F9 !important;
+}
+
 /* Dividers */
 hr {
     border-color: #253548 !important;
@@ -426,25 +438,6 @@ hr {
 [data-testid="stSegmentedControl"] [aria-pressed="true"],
 [data-testid="stSegmentedControl"] label:has(input:checked) {
     background-color: #24544F !important;
-}
-/* Hide Streamlit's top toolbar */
-[data-testid="stToolbar"] {
-    display: none !important;
-}
-
-/* Hide Streamlit's main menu */
-#MainMenu {
-    visibility: hidden;
-}
-
-/* Hide Streamlit footer */
-footer {
-    visibility: hidden;
-}
-
-/* Hide Streamlit deployment controls */
-[data-testid="stAppDeployButton"] {
-    display: none !important;
 }
 </style>
 
@@ -515,9 +508,11 @@ def recent_results(team_code, count=5):
     return pd.DataFrame(rows, columns=["Date", "Opponent", "Result", "Score"])
 
 
+PAGES = ["Overview", "Game Predictor", "Upcoming Games", "Team Standings", "Model Insights"]
+
 with st.sidebar:
     st.markdown('<div class="brand"><div class="brand-icon">4D</div><div><div class="brand-name">Fourth Down</div><div class="brand-sub">NFL ANALYTICS</div></div></div>', unsafe_allow_html=True)
-    page = st.radio("Navigation", ["Overview", "Game Predictor", "Upcoming Games", "Team Standings", "Model Insights"], label_visibility="collapsed")
+    page = st.radio("Navigation", PAGES, key="sidebar_page")
     st.divider()
     st.caption(f"DATA SEASON  ·  {latest_season}")
     st.caption("Historical model evaluation: 2025")
