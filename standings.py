@@ -81,7 +81,7 @@ def show_standings(games):
     a.metric("Season", season)
     b.metric("Completed games", total_games)
     c.metric("Teams shown", len(filtered))
-    st.caption("Regular-season results from your local games.csv. Official NFL tiebreakers are not applied.")
+   
 
     for division in DIVISIONS:
         if conference != "All" and not division.startswith(conference):
