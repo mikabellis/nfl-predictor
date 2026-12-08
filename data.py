@@ -2,6 +2,7 @@ from collections import defaultdict
 from pathlib import Path
 import math
 import pandas as pd
+import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
 BASE = ['win_pct','avg_scored','avg_allowed','last5_win_pct','last5_margin','schedule_strength','season_margin']
@@ -11,23 +12,95 @@ STAT_NAMES = BASE + EXTRA
 ELO_START, ELO_K, ELO_HOME = 1500., 20., 55.
 
 
+SCHEDULE_URL = "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
+PBP_URL = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{season}.csv.gz"
+REFRESH_SECONDS = 6 * 60 * 60
+
+
+@st.cache_data(ttl=REFRESH_SECONDS, show_spinner=False)
+def _online_schedule():
+    return pd.read_csv(SCHEDULE_URL, low_memory=False)
+
+
+@st.cache_data(ttl=REFRESH_SECONDS, show_spinner=False)
+def _online_epa(season):
+    # nflverse EPA is from the offense's perspective. Defensive EPA here is EPA allowed.
+    columns = ['game_id', 'posteam', 'defteam', 'epa', 'season_type']
+    plays = pd.read_csv(PBP_URL.format(season=season), usecols=lambda c: c in columns, low_memory=False)
+    needed = {'game_id', 'posteam', 'defteam', 'epa'}
+    if not needed.issubset(plays.columns):
+        raise ValueError('nflverse play-by-play is missing EPA fields')
+    if 'season_type' in plays:
+        plays = plays[plays['season_type'].isin(['REG', 'Reg', 'REGULAR'])]
+    plays = plays.dropna(subset=['game_id', 'posteam', 'defteam', 'epa']).copy()
+    plays['epa'] = pd.to_numeric(plays['epa'], errors='coerce')
+    plays = plays.dropna(subset=['epa'])
+    offense = plays.groupby(['game_id', 'posteam'])['epa'].mean()
+    defense = plays.groupby(['game_id', 'defteam'])['epa'].mean()
+    return offense, defense
+
+
 def load_data():
     path = ROOT / 'data' / 'games.csv'
-    df = pd.read_csv(path)
-    df = df[(df['season'] >= 2020) & (df['game_type'] == 'REG')].copy()
-    df['gameday'] = pd.to_datetime(df['gameday'])
-    df = df.dropna(subset=['home_score','away_score']).copy()
-    return df.sort_values(['season','week','gameday','game_id']).reset_index(drop=True)
+    local = pd.read_csv(path, low_memory=False) if path.exists() else None
+    try:
+        online = _online_schedule()
+        required = {'game_id', 'season', 'week', 'gameday', 'game_type', 'home_score', 'away_score'}
+        if not required.issubset(online.columns):
+            raise ValueError('Schedule missing required fields')
+        if local is not None:
+            # Keep local historical games, but prefer fresh nflverse results for duplicates.
+            df = pd.concat([local, online], ignore_index=True).drop_duplicates('game_id', keep='last')
+        else:
+            df = online
+    except Exception as exc:
+        if local is None:
+            raise RuntimeError('Could not download nflverse schedule and no local data/games.csv exists') from exc
+        df = local
+    df = df[(pd.to_numeric(df['season'], errors='coerce') >= 2020) & (df['game_type'] == 'REG')].copy()
+    df['gameday'] = pd.to_datetime(df['gameday'], errors='coerce')
+    df['home_score'] = pd.to_numeric(df['home_score'], errors='coerce')
+    df['away_score'] = pd.to_numeric(df['away_score'], errors='coerce')
+    df = df.dropna(subset=['home_score', 'away_score', 'gameday'])
+    return df.sort_values(['season', 'week', 'gameday', 'game_id']).reset_index(drop=True)
 
 
 def load_epa():
     path = ROOT / 'data' / 'epa_games.csv'
-    if not path.exists():
-        return {}
-    frame = pd.read_csv(path)
-    needed = {'game_id','home_off_epa','away_off_epa','home_def_epa','away_def_epa'}
-    if not needed.issubset(frame.columns):
-        raise ValueError(f'epa_games.csv missing columns: {needed - set(frame.columns)}')
+    needed = {'game_id', 'home_off_epa', 'away_off_epa', 'home_def_epa', 'away_def_epa'}
+    if path.exists():
+        frame = pd.read_csv(path)
+        if not needed.issubset(frame.columns):
+            raise ValueError(f'epa_games.csv missing columns: {needed - set(frame.columns)}')
+        frame['game_id'] = frame['game_id'].astype(str)
+    else:
+        frame = pd.DataFrame(columns=list(needed))
+
+    # Refresh the current season's EPA without rewriting committed CSV files.
+    # Earlier seasons retain their original EPA values for consistent model training.
+    try:
+        games = load_data()
+        season = int(games['season'].max())
+        season_games = games[games['season'] == season]
+        offense, defense = _online_epa(season)
+        updates = []
+        for _, game in season_games.iterrows():
+            game_id = str(game['game_id'])
+            home, away = game['home_team'], game['away_team']
+            updates.append({
+                'game_id': game_id,
+                'home_off_epa': offense.get((game_id, home), float('nan')),
+                'away_off_epa': offense.get((game_id, away), float('nan')),
+                'home_def_epa': defense.get((game_id, home), float('nan')),
+                'away_def_epa': defense.get((game_id, away), float('nan')),
+            })
+        if updates:
+            frame = pd.concat([frame, pd.DataFrame(updates)], ignore_index=True)
+            # Do not replace existing values with NaNs when PBP is not ready.
+            frame = frame.groupby('game_id', as_index=False).last()
+    except Exception:
+        # Keep local EPA data if nflverse is temporarily unavailable.
+        pass
     return frame.drop_duplicates('game_id').set_index('game_id')[list(needed - {'game_id'})].to_dict('index')
 
 
