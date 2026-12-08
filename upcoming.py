@@ -35,6 +35,26 @@ def get_upcoming_games(schedule):
     return games.sort_values("kickoff")
 
 
+
+def week_18_times_look_unconfirmed(schedule, season):
+    week = schedule[
+        (schedule["season"] == season)
+        & (schedule["game_type"] == "REG")
+        & (schedule["week"] == 18)
+    ]
+    if len(week) < 8:
+        return False
+    times = week["gametime"].dropna().astype(str).str.strip()
+    dates = week["gameday"].dropna().astype(str).str.strip()
+    return (
+        len(times) == len(week)
+        and len(dates) == len(week)
+        and times.nunique() == 1
+        and dates.nunique() == 1
+        and times.iloc[0] in ("13:00", "13:00:00", "1:00 PM")
+    )
+
+
 def show_upcoming_games(model, completed_games, team_codes):
     schedule = load_schedule()
     upcoming = get_upcoming_games(schedule)
@@ -47,10 +67,13 @@ def show_upcoming_games(model, completed_games, team_codes):
     weeks = sorted(upcoming["week"].dropna().unique())
     selected_week = st.selectbox("NFL week", weeks, format_func=lambda w: f"Week {int(w)}")
     weekly_games = upcoming[upcoming["week"] == selected_week]
+    kickoff_tbd = int(selected_week) == 18 and week_18_times_look_unconfirmed(schedule, current_season)
     completed = completed_games[completed_games["season"] == current_season]
     code_to_name = {code: name for name, code in team_codes.items()}
 
     st.caption(f"{len(weekly_games)} scheduled games · {current_season} season · Eastern Time")
+    if kickoff_tbd:
+        st.info("Week 18 kickoff times appear to be placeholders in the schedule data. Times are shown as TBD until the schedule is updated.")
     if completed.empty:
         st.info("No completed games for this season are available locally, so probabilities cannot be calculated yet.")
         return
@@ -61,7 +84,11 @@ def show_upcoming_games(model, completed_games, team_codes):
         home, away = game["home_team"], game["away_team"]
         home_name = code_to_name.get(home, home)
         away_name = code_to_name.get(away, away)
-        kickoff = game["kickoff"].strftime("%A, %b %d · %I:%M %p ET")
+        kickoff = (
+            "Kickoff Time TBD · Week 18"
+            if kickoff_tbd
+            else game["kickoff"].strftime("%A, %b %d · %I:%M %p ET")
+        )
         with st.container(border=True):
             st.caption(kickoff)
             st.markdown(f"### {away_name}  @  {home_name}")
