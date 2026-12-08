@@ -596,34 +596,120 @@ elif page == "Team Standings":
     show_standings(games)
 
 elif page == "Model Insights":
-    header("Model insights", "How the predictions are evaluated, compared and explained.", "MODEL PERFORMANCE")
+    header(
+        "How accurate are our predictions?",
+        "Explore how Fourth Down performs, which NFL statistics help, and how the models compare.",
+        "UNDERSTANDING THE MODEL"
+    )
+
+    st.markdown('<div class="section-head">Our prediction model</div>', unsafe_allow_html=True)
+    st.markdown(
+        "**Random Forest (minimum leaf size: 25)** was selected because it had the "
+        "lowest Brier score during historical validation. It combines predictions "
+        "from many decision trees to estimate each team's chance of winning."
+    )
+    st.caption(
+        "A minimum leaf size of 25 means each final group in a decision tree "
+        "contains at least 25 training examples. It does not mean the model uses 25 trees."
+    )
+
+    st.markdown('<div class="section-head">How did it perform on 2026 games?</div>', unsafe_allow_html=True)
     a, b = st.columns(2)
-    a.metric("2026 backtest accuracy", f"{accuracy:.1%}")
-    b.metric("2026 games evaluated", len(y_test))
-    st.caption("The selected model is trained on games through 2025 and evaluated on completed 2026 games. The separate model comparison retains its 2025 historical benchmark. Results are not guarantees of future performance.")
-    with st.expander("Feature importance", expanded=True):
+    a.metric("Correct winner predictions (2026)", f"{accuracy:.1%}")
+    b.metric("2026 games evaluated", f"{len(y_test):,}")
+    st.caption(
+        "Accuracy is the percentage of completed games where the model picked the correct winner. "
+        "The model was trained on games through 2025 and evaluated on eligible completed 2026 games. "
+        "These are past-game results, not a guarantee about future matchups."
+    )
+
+    st.markdown('<div class="section-head">Which NFL statistics matter most?</div>', unsafe_allow_html=True)
+    st.write(
+        "This chart helps show which statistics the model relies on. "
+        "A bigger positive bar means shuffling that statistic made the model's probability predictions worse."
+    )
+    with st.expander("Explore the most useful statistics", expanded=True):
         importance = get_feature_importance(model).copy()
-        importance["Statistic"] = importance["Statistic"].replace(LABELS)
-        st.bar_chart(importance.set_index("Statistic")["Importance"], horizontal=True)
-        st.caption("Permutation importance shows the change in Brier score when a feature is shuffled on completed 2026 games. This is descriptive, not causal.")
-    st.markdown('<div class="section-head">Model comparison</div>', unsafe_allow_html=True)
+        if not importance.empty and {"Statistic", "Importance"}.issubset(importance.columns):
+            importance["Statistic"] = importance["Statistic"].astype(str).map(
+                lambda name: LABELS.get(name, name.replace("_", " ").title())
+            )
+            importance = importance.sort_values("Importance", ascending=False)
+            st.bar_chart(
+                importance.set_index("Statistic")["Importance"],
+                horizontal=True
+            )
+            st.caption(
+                "Importance is measured as the change in Brier score when one statistic is "
+                "randomly shuffled across completed 2026 games. Higher positive values mean "
+                "that statistic was more helpful in this evaluation. A negative value does not "
+                "mean the statistic hurts a team's chances of winning."
+            )
+            with st.expander("See the exact feature importance values"):
+                display_importance = importance.rename(columns={
+                    "Statistic": "NFL statistic",
+                    "Importance": "Increase in probability error when shuffled"
+                })
+                st.dataframe(
+                    display_importance,
+                    hide_index=True,
+                    use_container_width=True,
+                    column_config={
+                        "Increase in probability error when shuffled": st.column_config.NumberColumn(format="%.4f")
+                    }
+                )
+        else:
+            st.info("Feature importance values are not available for this model.")
+
+    st.markdown('<div class="section-head">Comparing our prediction models</div>', unsafe_allow_html=True)
+    st.write(
+        "Fourth Down compared Logistic Regression, Random Forest, and Gradient Boosting "
+        "using different settings. The goal was to find a model that predicts both winners "
+        "and win probabilities well."
+    )
+    st.caption(
+        "**Accuracy:** Higher is better; it shows how often the winner was predicted correctly. "
+        "**Brier score:** Lower is better; it measures the error in predicted win probabilities. "
+        "**Log loss:** Lower is better; it penalizes confident incorrect predictions more heavily. "
+        "**Validation:** Historical games used to choose a model. "
+        "**2025 benchmark:** Separate games used to check performance after selection."
+    )
     show_model_comparison()
-    st.markdown('<div class="section-head">Reliability and validation</div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="section-head">Can we trust the predicted win percentages?</div>', unsafe_allow_html=True)
+    st.write(
+        "A model can pick the correct winner but still give an unreliable probability. "
+        "This section checks whether its predicted percentages match what happened in real games. "
+        "For example, teams given about a 70% chance should win roughly 70% of those games "
+        "if the model is well calibrated."
+    )
     show_reliability_dashboard()
-    with st.expander("2026 confusion matrix"):
+
+    st.markdown('<div class="section-head">Where did the model get predictions right or wrong?</div>', unsafe_allow_html=True)
+    with st.expander("2026 prediction results by actual winner"):
         actual = pd.Series(y_test).reset_index(drop=True)
         predicted = pd.Series(predictions).reset_index(drop=True)
         confusion = pd.crosstab(actual, predicted, rownames=["Actual"], colnames=["Predicted"])
         confusion = confusion.reindex(index=[0, 1], columns=[0, 1], fill_value=0)
-        confusion.index = ["Away win", "Home win"]
-        confusion.columns = ["Predicted away win", "Predicted home win"]
+        confusion.index = ["Away team actually won", "Home team actually won"]
+        confusion.columns = ["Picked away team", "Picked home team"]
         st.dataframe(confusion, use_container_width=True)
-        st.caption("Ties are excluded from the binary classification evaluation.")
-    with st.expander("How the model works"):
-        st.write("1. Load historical NFL results and construct pregame features from previous games.")
-        st.write("2. Select a model using historical validation results.")
-        st.write("3. Train the selected model through 2025 and evaluate it on completed 2026 games.")
-        st.write("4. Generate matchup probabilities and show approximate feature contributions.")
+        st.caption(
+            "Read across each row to see what the model predicted when that team actually won. "
+            "The top-left and bottom-right cells are correct picks. The other two cells "
+            "are incorrect picks. Tied games are excluded from this two-outcome evaluation."
+        )
+
+    with st.expander("How does Fourth Down make a prediction?"):
+        st.markdown(
+            "1. **Collect past NFL results:** Use historical games and team statistics.\n"
+            "2. **Build pregame features:** Calculate information available before each game, "
+            "such as recent performance, Elo, and offensive/defensive efficiency.\n"
+            "3. **Compare model options:** Use older seasons for training and validation, "
+            "then select the model with the lowest validation Brier score.\n"
+            "4. **Check on newer games:** Retrain through 2025 and evaluate on eligible 2026 games.\n"
+            "5. **Estimate upcoming matchups:** Output a win probability for each team."
+        )
 
 st.divider()
 st.caption("Data provided by nflverse. Predictions are generated using historical NFL statistics and are not affiliated with the NFL.")
